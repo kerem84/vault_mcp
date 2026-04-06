@@ -30,6 +30,19 @@ Add to your MCP client config:
 }
 ```
 
+## Secret Types
+
+| Type | Usage | Example |
+|------|-------|---------|
+| `api_key` | API keys and service credentials | `vault-mcp add STRIPE_KEY --type api_key --desc "Stripe secret key"` |
+| `db_connection` | Database connection strings (password auto-redacted) | `vault-mcp add DB_MAIN --type db_connection --desc "Production PostgreSQL"` |
+| `token` | Auth tokens, JWT secrets, session tokens | `vault-mcp add JWT_SECRET --type token --desc "JWT signing secret"` |
+| `password` | Plain passwords | `vault-mcp add ADMIN_PASS --type password --desc "Admin panel password"` |
+| `connection_string` | Non-DB connection strings (Redis, AMQP, etc.) | `vault-mcp add REDIS_URL --type connection_string --desc "Redis cache"` |
+| `custom` | Anything else (default) | `vault-mcp add MY_SECRET --type custom --desc "Custom secret"` |
+
+`db_connection` type has special handling: the sanitizer parses the connection string and individually redacts password components, even if they appear separately in output.
+
 ## CLI Commands
 
 | Command | Description |

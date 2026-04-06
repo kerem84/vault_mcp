@@ -56,6 +56,27 @@ describe('sanitize', () => {
     expect(sanitize(output, secrets)).toBe('password is [REDACTED:DB:partial]');
   });
 
+  it('should parse JDBC connection strings and redact password component', () => {
+    const connStr = 'jdbc:sqlserver://;serverName=172.23.9.182;databaseName=RiskDB;user=sa;password=GizliSifre123';
+    const secrets = new Map([['DB_RISK', connStr]]);
+    const output = 'login failed for GizliSifre123';
+    expect(sanitize(output, secrets)).toBe('login failed for [REDACTED:DB_RISK:partial]');
+  });
+
+  it('should redact JDBC server IP from output', () => {
+    const connStr = 'jdbc:sqlserver://;serverName=172.23.9.182;databaseName=RiskDB;user=sa;password=Secret1';
+    const secrets = new Map([['DB', connStr]]);
+    const output = 'connecting to 172.23.9.182';
+    expect(sanitize(output, secrets)).toBe('connecting to [REDACTED:DB:partial]');
+  });
+
+  it('should redact JDBC user from output', () => {
+    const connStr = 'jdbc:sqlserver://;serverName=10.0.0.1;user=admin_user;password=pass123';
+    const secrets = new Map([['DB', connStr]]);
+    const output = 'auth failed for admin_user';
+    expect(sanitize(output, secrets)).toBe('auth failed for [REDACTED:DB:partial]');
+  });
+
   it('should skip very short secret values to avoid false positives', () => {
     const secrets = new Map([['SHORT', 'ab']]);
     const output = 'the tab above';

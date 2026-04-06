@@ -41,9 +41,30 @@ export function sanitize(output: string, secrets: Map<string, string>): string {
 
 function extractPartials(value: string): string[] {
   const partials: string[] = [];
+
+  // PostgreSQL/MySQL: protocol://user:password@host
   const connMatch = value.match(/^[a-z+]+:\/\/([^:]+):([^@]+)@/);
   if (connMatch) {
     partials.push(connMatch[2]);
   }
+
+  // JDBC style: password=VALUE or pwd=VALUE (case-insensitive)
+  const jdbcPassMatches = value.matchAll(/(?:password|pwd)\s*=\s*([^;]+)/gi);
+  for (const m of jdbcPassMatches) {
+    partials.push(m[1].trim());
+  }
+
+  // JDBC style: user=VALUE
+  const jdbcUserMatches = value.matchAll(/(?:user|uid)\s*=\s*([^;]+)/gi);
+  for (const m of jdbcUserMatches) {
+    partials.push(m[1].trim());
+  }
+
+  // JDBC style: serverName=VALUE or server=VALUE (IP/hostname)
+  const jdbcServerMatches = value.matchAll(/(?:serverName|server|host)\s*=\s*([^;]+)/gi);
+  for (const m of jdbcServerMatches) {
+    partials.push(m[1].trim());
+  }
+
   return partials;
 }
