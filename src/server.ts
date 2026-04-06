@@ -33,7 +33,17 @@ export function createToolHandlers(vault: VaultBackend) {
   };
 }
 
+function log(msg: string): void {
+  const ts = new Date().toISOString().slice(11, 19);
+  process.stderr.write(`[vault-mcp ${ts}] ${msg}\n`);
+}
+
 export async function startServer(vault: VaultBackend): Promise<void> {
+  const secrets = await vault.list();
+  log(`Starting MCP server...`);
+  log(`Backend: ${vault.constructor.name}`);
+  log(`Secrets loaded: ${secrets.length} (${secrets.map(s => s.name).join(', ') || 'none'})`);
+
   const server = new McpServer({
     name: '@intellica/vault-mcp',
     version: '0.1.0',
@@ -46,7 +56,9 @@ export async function startServer(vault: VaultBackend): Promise<void> {
     'List available secrets (metadata only, never values)',
     {},
     async () => {
+      log('Tool called: vault_list_secrets');
       const secrets = await handlers.listSecrets();
+      log(`  Listed ${secrets.length} secrets`);
       return { content: [{ type: 'text' as const, text: JSON.stringify(secrets, null, 2) }] };
     },
   );
@@ -56,6 +68,7 @@ export async function startServer(vault: VaultBackend): Promise<void> {
     'Get metadata for a single secret (never the value)',
     { name: z.string().describe('Secret name') },
     async ({ name }) => {
+      log(`Tool called: vault_secret_info("${name}")`);
       const info = await handlers.secretInfo(name);
       return { content: [{ type: 'text' as const, text: JSON.stringify(info, null, 2) }] };
     },
@@ -70,7 +83,9 @@ export async function startServer(vault: VaultBackend): Promise<void> {
       timeout: z.number().optional().describe('Max execution time in ms (default: 30000)'),
     },
     async ({ code, secrets, timeout }) => {
+      log(`Tool called: vault_execute (secrets: [${secrets.join(', ')}], code: ${code.length} chars)`);
       const result = await handlers.execute({ code, secrets, timeout });
+      log(`  Execution done: exitCode=${result.exitCode}, duration=${result.duration}ms`);
       return { content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }] };
     },
   );
@@ -80,7 +95,9 @@ export async function startServer(vault: VaultBackend): Promise<void> {
     'Remove a secret from the vault',
     { name: z.string().describe('Secret name to remove') },
     async ({ name }) => {
+      log(`Tool called: vault_remove_secret("${name}")`);
       await vault.delete(name);
+      log(`  Secret "${name}" removed`);
       return { content: [{ type: 'text' as const, text: `Secret "${name}" removed.` }] };
     },
   );
@@ -90,6 +107,7 @@ export async function startServer(vault: VaultBackend): Promise<void> {
     'Check vault and server health status',
     {},
     async () => {
+      log('Tool called: vault_health');
       const health = await handlers.health();
       return { content: [{ type: 'text' as const, text: JSON.stringify(health, null, 2) }] };
     },
@@ -97,4 +115,5 @@ export async function startServer(vault: VaultBackend): Promise<void> {
 
   const transport = new StdioServerTransport();
   await server.connect(transport);
+  log('MCP server connected via stdio. Waiting for tool calls...');
 }
