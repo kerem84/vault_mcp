@@ -3,3 +3,5 @@ dist/
 .vault-mcp/
 *.enc
 .DS_Store
+.mcp.json
+vault-mcp.json
