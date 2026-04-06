@@ -14,9 +14,12 @@ const BLOCKED_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
   { pattern: /\beval\s*\(/, reason: 'eval() is not allowed' },
   { pattern: /new\s+Function\s*\(/, reason: 'Function constructor is not allowed' },
   { pattern: /process\.exit\s*\(/, reason: 'process.exit is not allowed' },
-  { pattern: /process\.env\s*[),;\]\}]/, reason: 'Dumping entire process.env is not allowed' },
-  { pattern: /process\.env\s*$/, reason: 'Dumping entire process.env is not allowed' },
+  // Block direct access to process.env as a whole object (logging/serializing it),
+  // but allow property access like process.env.KEY or safe methods like Object.keys(process.env)
+  { pattern: /console\s*\.\s*\w+\s*\(\s*process\.env\s*[),]/, reason: 'Dumping entire process.env is not allowed' },
   { pattern: /JSON\.stringify\s*\(\s*process\.env\s*\)/, reason: 'Dumping entire process.env is not allowed' },
+  { pattern: /=\s*process\.env\s*[;,)\]]/, reason: 'Dumping entire process.env is not allowed' },
+  { pattern: /process\.env\s*$/, reason: 'Dumping entire process.env is not allowed' },
 ];
 
 export function validateCode(code: string): ValidationResult {
